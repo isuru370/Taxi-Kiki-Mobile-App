@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../bloc/language/language_cubit.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/app_theme.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -10,194 +15,133 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final PageController _pageController = PageController();
-  int currentIndex = 0;
-  String currentLanguage = "en"; // Default language
+  final _controller = PageController();
+  int _index = 0;
 
-  final List<Map<String, Map<String, String>>> pages = [
-    {
-      "en": {
-        "animation": "assets/animations/taxi3.json",
-        "title": "Fast and Reliable Rides",
-        "description":
-            "Get to your destination quickly and safely with our professional drivers."
-      },
-      "ar": {
-        "animation": "assets/animations/taxi3.json",
-        "title": "رحلات سريعة وموثوقة",
-        "description": "وصل إلى وجهتك بسرعة وأمان مع سائقينا المحترفين."
-      }
-    },
-    {
-      "en": {
-        "animation": "assets/animations/taxi1.json",
-        "title": "Easy Calling",
-        "description":
-            "Click the call icon in the app and have a ride delivered to you."
-      },
-      "ar": {
-        "animation": "assets/animations/taxi1.json",
-        "title": "اتصال سهل",
-        "description": "اضغط على أيقونة الاتصال في التطبيق وسيصلك السائق."
-      }
-    },
-    {
-      "en": {
-        "animation": "assets/animations/taxi2.json",
-        "title": "Website Access",
-        "description": "Easily view all service details through our website."
-      },
-      "ar": {
-        "animation": "assets/animations/taxi2.json",
-        "title": "الوصول إلى الموقع الإلكتروني",
-        "description":
-            "يمكنك بسهولة عرض جميع تفاصيل الخدمة من خلال موقعنا الإلكتروني."
-      }
-    },
+  static const _animations = [
+    'assets/animations/taxi3.json',
+    'assets/animations/taxi1.json',
+    'assets/animations/taxi2.json',
   ];
 
   @override
-  void initState() {
-    super.initState();
-    _loadLanguagePreference();
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
-  /// Load the saved language preference
-  /// Load the saved language preference
-  Future<void> _loadLanguagePreference() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    setState(() {
-      currentLanguage =
-          prefs.getString('language') ?? "en"; // Default to English
-    });
+  Future<void> _finish() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('isFirstTime', false);
+    if (!mounted) return;
+    Navigator.of(context).pushNamedAndRemoveUntil('/home', (_) => false);
   }
 
-  /// Change language and persist the selection
-  void _changeLanguage(String lang) {
-    setState(() {
-      currentLanguage = lang;
-    });
+  void _next() {
+    if (_index == _animations.length - 1) {
+      _finish();
+    } else {
+      _controller.nextPage(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onDoubleTap: () {
-        // Toggle between English and Arabic
-        String newLanguage = currentLanguage == "en" ? "ar" : "en";
-        _changeLanguage(newLanguage);
-      },
-      child: Scaffold(
-        body: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Colors.yellow.shade700, Colors.orange.shade800],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
+    final l = AppLocalizations.of(context);
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+    final titles = [l.onbTitle1, l.onbTitle2, l.onbTitle3];
+    final descs = [l.onbDesc1, l.onbDesc2, l.onbDesc3];
+    final last = _index == _animations.length - 1;
+
+    return Scaffold(
+      backgroundColor: AppColors.ink,
+      body: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: AppColors.gold),
+                  onPressed: () => context.read<LanguageCubit>().toggle(),
+                  icon: const Icon(Icons.translate_rounded, size: 18),
+                  label: Text(isEn ? 'عربي' : 'English'),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white70),
+                  onPressed: _finish,
+                  child: Text(l.skip),
+                ),
+              ],
             ),
           ),
-          child: Column(
-            children: [
-              Expanded(
-                child: PageView.builder(
-                  controller: _pageController,
-                  itemCount: pages.length,
-                  onPageChanged: (index) {
-                    setState(() {
-                      currentIndex = index;
-                    });
-                  },
-                  itemBuilder: (context, index) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Lottie.asset(
-                            pages[index][currentLanguage]!["animation"]!,
-                            width: 300,
-                            height: 300,
-                          ),
-                          SizedBox(height: 20),
-                          Text(
-                            pages[index][currentLanguage]!["title"]!,
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          SizedBox(height: 10),
-                          Text(
-                            pages[index][currentLanguage]!["description"]!,
-                            style:
-                                TextStyle(fontSize: 16, color: Colors.white70),
-                            textAlign: TextAlign.center,
-                          ),
-                          SizedBox(height: 30),
-                        ],
+          Expanded(
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: _animations.length,
+              onPageChanged: (i) => setState(() => _index = i),
+              itemBuilder: (_, i) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.gold,
+                        borderRadius: BorderRadius.circular(40),
                       ),
-                    );
-                  },
+                      child: Lottie.asset(_animations[i], height: 260),
+                    ),
+                    const SizedBox(height: 36),
+                    Text(titles[i],
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 12),
+                    Text(descs[i],
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 16, height: 1.5)),
+                  ],
                 ),
               ),
-              // Page Indicator
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  pages.length,
-                  (index) => AnimatedContainer(
-                    duration: Duration(milliseconds: 300),
-                    margin: EdgeInsets.symmetric(horizontal: 5),
-                    height: 8,
-                    width: currentIndex == index ? 20 : 8,
-                    decoration: BoxDecoration(
-                      color:
-                          currentIndex == index ? Colors.white : Colors.white54,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(height: 30),
-              // Button
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-                child: ElevatedButton(
-                  onPressed: () async {
-                    SharedPreferences prefs =
-                        await SharedPreferences.getInstance();
-                    await prefs.setBool('isFirstTime', false);
-                    Navigator.of(context).pushNamedAndRemoveUntil(
-                        '/home', (Route<dynamic> route) => false);
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    padding: EdgeInsets.symmetric(vertical: 15),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    elevation: 5,
-                  ),
-                  child: Center(
-                    child: Text(
-                      currentIndex == pages.length - 1
-                          ? (currentLanguage == "en" ? "Get Started" : "ابدأ")
-                          : (currentLanguage == "en" ? "Next" : "التالي"),
-                      style: TextStyle(
-                        fontSize: 18,
-                        color: Colors.blue.shade900,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(
+              _animations.length,
+              (i) => AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                height: 8,
+                width: i == _index ? 26 : 8,
+                decoration: BoxDecoration(
+                  color: i == _index ? AppColors.gold : Colors.white24,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.gold,
+                foregroundColor: AppColors.ink,
+              ),
+              onPressed: _next,
+              child: Text(last ? l.getStarted : l.next),
+            ),
+          ),
+        ]),
       ),
     );
   }

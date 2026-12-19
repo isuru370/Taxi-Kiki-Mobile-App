@@ -1,16 +1,26 @@
-# taxi_kiki
+# Taxi Kiki
 
-A new Flutter project.
+Flutter app for a Kuwait taxi service: call, WhatsApp quote request, and a map to send your pickup point.
 
-## Getting Started
+## First-time setup (secrets are NOT in git)
 
-This project is a starting point for a Flutter application.
+1. Create a **new** Google Maps key (the old one was public on GitHub - delete it in Google Cloud).
+   Restrict it: Android apps (`com.fernando.taxikiki` + SHA-1 of your upload key **and** the Play App Signing key) and iOS bundle id. Enable "Maps SDK for Android" / "Maps SDK for iOS".
+2. Android: add to `android/local.properties`
+   `MAPS_API_KEY=your_new_key`
+3. iOS: copy `ios/Flutter/Secrets.xcconfig.example` to `ios/Flutter/Secrets.xcconfig` and put the key in it.
+4. Release signing: create `android/key.properties` (storeFile, storePassword, keyAlias, keyPassword). Never commit it.
 
-A few resources to get you started if this is your first Flutter project:
+## Build for Play Store
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```
+flutter pub get
+flutter build appbundle --release
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Output: `build/app/outputs/bundle/release/app-release.aab`
+(targetSdk 36, versionCode 5 / 1.1.0. Increase `versionCode` in `android/app/build.gradle` for every upload.)
+
+## Change business details
+
+Phone, website and e-mail are in `lib/config/app_config.dart`.

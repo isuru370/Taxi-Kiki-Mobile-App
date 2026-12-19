@@ -1,11 +1,11 @@
 name: taxi_kiki
-description: "A new Flutter project."
+description: "Taxi Kiki - call, WhatsApp and map for your taxi."
 publish_to: 'none' 
 
-version: 1.0.0+1
+version: 1.1.0+5
 
 environment:
-  sdk: ^3.6.2
+  sdk: ^3.6.0
 
 dependencies:
   flutter:
@@ -22,14 +22,9 @@ dependencies:
   carousel_slider: ^5.0.0
   flutter_native_splash: ^2.4.4
   flutter_launcher_icons: ^0.14.3
-  font_awesome_flutter: ^10.8.0
-  permission_handler: ^11.4.0
   google_maps_flutter: ^2.12.1
   geolocator: ^13.0.4
-  flutter_polyline_points: ^2.1.0
-  http: ^1.3.0
   equatable: ^2.0.7
-  location: ^8.0.0
 
 dev_dependencies:
   flutter_test:
@@ -44,7 +39,6 @@ flutter:
   assets:
     - assets/images/
     - assets/logo/
-    - assets/lottie/
     - assets/animations/
 
     
@@ -86,4 +80,4 @@ flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
   image_path: "assets/logo/logo.png"
-  min_sdk_android: 21 # Android minimum SDK level (default 21, minimum 16)
+  min_sdk_android: 23

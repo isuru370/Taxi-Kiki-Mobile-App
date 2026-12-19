@@ -3,19 +3,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:taxi_kiki/app.dart';
-import 'package:taxi_kiki/simple_bloc_observer.dart';
 
-void main() async{
-  WidgetsBinding widgetsBinding =   WidgetsFlutterBinding.ensureInitialized();
+import 'app.dart';
+import 'simple_bloc_observer.dart';
+
+Future<void> main() async {
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  FlutterNativeSplash.preserve(widgetsBinding: binding);
   Bloc.observer = SimpleBlocObserver();
-  SharedPreferences prefs = await SharedPreferences.getInstance();
-  bool isFirstTime = prefs.getBool('isFirstTime') ?? true;
 
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
-  FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
-  FlutterNativeSplash.remove();
+  final prefs = await SharedPreferences.getInstance();
+  final isFirstTime = prefs.getBool('isFirstTime') ?? true;
 
   runApp(MyApp(isFirstTime: isFirstTime));
+  FlutterNativeSplash.remove();
 }

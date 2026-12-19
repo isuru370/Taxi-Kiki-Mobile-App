@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Secrets - never commit
+ios/Flutter/Secrets.xcconfig
+dart_defines.json
+android/key.properties
+android/local.properties
+*.jks
+*.keystore

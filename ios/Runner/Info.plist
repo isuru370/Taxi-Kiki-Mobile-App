@@ -4,6 +4,14 @@
 	<dict>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
+		<key>LSApplicationQueriesSchemes</key>
+		<array>
+			<string>tel</string>
+			<string>https</string>
+			<string>whatsapp</string>
+		</array>
+		<key>GMSApiKey</key>
+		<string>$(MAPS_API_KEY)</string>
 		<key>CFBundleDisplayName</key>
 		<string>Taxi Kiki</string>
 		<key>CFBundleExecutable</key>
@@ -52,12 +60,8 @@
 			<string>es</string>
 		</array>
 		<key>UIStatusBarHidden</key>
-		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>We need your location to provide taxi services</string>
-		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>This app needs access to your location to show your position on the map.</string>
-		<key>NSLocationAlwaysUsageDescription</key>
-		<string>We need your location to show places nearby.</string>
 		<false/>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>Taxi Kiki uses your location to show your position on the map.</string>
 	</dict>
 </plist>

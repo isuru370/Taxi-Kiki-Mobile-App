@@ -1,12 +1,13 @@
-import 'dart:developer';
-import 'package:flutter/material.dart';
 import 'package:carousel_slider/carousel_slider.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:taxi_kiki/component/build_drawer_widght.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+
 import '../bloc/language/language_cubit.dart';
+import '../config/app_config.dart';
+import '../l10n/app_localizations.dart';
+import '../services/contact_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/contact_buttons.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -16,9 +17,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  var _currentIndex = 0;
+  int _index = 0;
 
-  final List<String> imagePaths = [
+  static const _images = [
     'assets/images/taxi1.jpg',
     'assets/images/taxi2.jpg',
     'assets/images/taxi3.jpg',
@@ -27,278 +28,246 @@ class _HomeScreenState extends State<HomeScreen> {
     'assets/images/taxi6.jpg',
   ];
 
-  void _launchWhatsApp(String phoneNumber) async {
-    final Uri whatsappUri = Uri.parse("https://wa.me/$phoneNumber");
-    if (await canLaunchUrl(whatsappUri)) {
-      await launchUrl(whatsappUri, mode: LaunchMode.externalApplication);
-    } else {
-      log("Could not launch $whatsappUri");
-    }
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(child: _Hero(isEn: isEn, l: l)),
+          SliverToBoxAdapter(child: _gallery()),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            sliver: SliverList.list(children: [
+              _sectionTitle(l.whyChoose),
+              const SizedBox(height: 12),
+              _feature(Icons.verified_rounded, l.reliableRides),
+              _feature(Icons.payments_rounded, l.affordableFares),
+              _feature(Icons.public_rounded, l.convenientBooking),
+              _feature(Icons.star_rounded, l.experiencedDrivers),
+              const SizedBox(height: 20),
+              _navTile(
+                icon: Icons.map_rounded,
+                title: l.mapTitle,
+                subtitle: l.pickupHint,
+                onTap: () => Navigator.pushNamed(context, '/location_screen'),
+              ),
+              const SizedBox(height: 12),
+              _navTile(
+                icon: Icons.place_rounded,
+                title: l.popularPlaces,
+                subtitle: l.kuwaitTowers,
+                onTap: () =>
+                    Navigator.pushNamed(context, '/popular_places_screen'),
+              ),
+              const SizedBox(height: 12),
+              _navTile(
+                icon: Icons.language_rounded,
+                title: l.openWebsite,
+                subtitle: 'taxikiki.com',
+                onTap: () =>
+                    runOrWarn(context, () => const ContactService().website()),
+              ),
+            ]),
+          ),
+        ],
+      ),
+    );
   }
+
+  Widget _gallery() {
+    return Column(children: [
+      CarouselSlider(
+        options: CarouselOptions(
+          height: 190,
+          autoPlay: true,
+          autoPlayInterval: const Duration(seconds: 5),
+          enlargeCenterPage: true,
+          viewportFraction: 0.82,
+          onPageChanged: (i, _) => setState(() => _index = i),
+        ),
+        items: _images
+            .map((p) => ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: Image.asset(p,
+                      fit: BoxFit.cover, width: double.infinity),
+                ))
+            .toList(),
+      ),
+      const SizedBox(height: 12),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: List.generate(
+          _images.length,
+          (i) => AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            width: i == _index ? 20 : 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: i == _index ? AppColors.goldDeep : Colors.black12,
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 20),
+    ]);
+  }
+
+  Widget _sectionTitle(String t) => Text(t,
+      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800));
+
+  Widget _feature(IconData icon, String text) {
+    // strip the emoji prefix that is baked into the translation strings
+    final clean = text.replaceFirst(RegExp(r'^[^\p{L}\p{N}]+', unicode: true), '');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: AppColors.gold.withValues(alpha: 0.25),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, size: 20, color: AppColors.ink),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(clean, style: const TextStyle(fontSize: 15, height: 1.4)),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _navTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            CircleAvatar(
+              backgroundColor: AppColors.ink,
+              child: Icon(icon, color: AppColors.gold),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.black54)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  final bool isEn;
+  final AppLocalizations l;
+  const _Hero({required this.isEn, required this.l});
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context);
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      backgroundColor: Colors.grey[100],
-      appBar: AppBar(
-        title: Text(localizations.title,
-            style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.yellow[700],
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.location_on, color: Colors.black),
-            tooltip: localizations.location,
-            onPressed: () {
-              Navigator.pushNamed(context, '/location_screen');
-            },
-          ),
-          IconButton(
-            icon: Row(
-              children: [
-                Text(locale.languageCode.toUpperCase(),
-                    style: const TextStyle(color: Colors.black, fontSize: 16)),
-                const SizedBox(width: 5),
-                const Icon(Icons.language, color: Colors.black),
-              ],
-            ),
-            tooltip: localizations.changeLanguage,
-            onPressed: () {
-              final languageCubit = context.read<LanguageCubit>();
-              String newLanguage = (locale.languageCode == 'en') ? 'ar' : 'en';
-              languageCubit.changeLanguage(newLanguage);
-            },
-          ),
-        ],
-      ),
-      drawer: _buildDrawer(context, localizations),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildImageSlider(),
-            //_buildQuickActions(context, localizations),
-            _buildAboutSection(localizations, theme),
-            const SizedBox(height: 80), // Space for floating buttons
-          ],
-        ),
-      ),
-      floatingActionButton: _buildFloatingButtons(localizations),
-    );
-  }
-
-  Widget _buildDrawer(BuildContext context, AppLocalizations localizations) {
-    return BuildDrawerWidght(
-        logoImage: "assets/logo/logo.png",
-        welcomeText: "Kuwait",
-        userEmail: "taxikiki@gmail.com",
-        drawerItem: [
-          _buildDrawerItem(Icons.home, "home", localizations.home),
-          _buildDrawerItem(Icons.web, "website", localizations.website),
-          const Divider(thickness: 1, color: Colors.grey),
-          _buildDrawerItem(
-              Icons.location_on, "popular places", localizations.popularPlaces),
-        ]);
-  }
-
-  Widget _buildDrawerItem(IconData icon, String key, String locali,
-      [Color? color]) {
-    return ListTile(
-      leading: Icon(icon, color: color ?? Colors.orange[500]),
-      title: Text(locali, style: const TextStyle(fontSize: 16)),
-      onTap: () {
-        if (key == "home") {
-          Navigator.pop(context);
-        } else if (key == "website") {
-          launchUrl(Uri.parse("https://taxikiki.com"));
-        } else if (key == "my rides") {
-          //Navigator.pushNamed(context, '/my_rides_screen');
-        } else if (key == "popular places") {
-          Navigator.pushNamed(context, '/popular_places_screen');
-        } else if (key == "logout") {
-          // Handle logout logic
-        }
-      },
-    );
-  }
-
-  Widget _buildImageSlider() {
     return Container(
-      margin: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          )
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Stack(
-          alignment: Alignment.bottomCenter,
-          children: [
-            CarouselSlider(
-              options: CarouselOptions(
-                height: 200,
-                autoPlay: true,
-                autoPlayInterval: const Duration(seconds: 5),
-                enlargeCenterPage: true,
-                viewportFraction: 0.9,
-                onPageChanged: (index, reason) =>
-                    setState(() => _currentIndex = index),
-              ),
-              items: imagePaths.map((image) {
-                return Image.asset(
-                  image,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                );
-              }).toList(),
-            ),
-            Positioned(
-              bottom: 10,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: imagePaths.asMap().entries.map((entry) {
-                  return Container(
-                    width: 8,
-                    height: 8,
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _currentIndex == entry.key
-                          ? Colors.yellow[700]
-                          : Colors.white.withValues(alpha: 0.7),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ],
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.ink, AppColors.inkSoft],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
         ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
       ),
-    );
-  }
-
-  Widget _buildAboutSection(AppLocalizations localizations, ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        elevation: 2,
-        color: Colors.white,
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                localizations.aboutTitle,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                localizations.aboutDescription,
-                style: TextStyle(
-                  color: Colors.grey[700],
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                localizations.whyChoose,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _buildFeatureItem(
-                  Icons.check_circle, localizations.reliableRides),
-              _buildFeatureItem(
-                  Icons.check_circle, localizations.affordableFares),
-              _buildFeatureItem(
-                  Icons.check_circle, localizations.convenientBooking),
-              _buildFeatureItem(Icons.star, localizations.experiencedDrivers),
-              const SizedBox(height: 8),
-            ],
+      padding: EdgeInsets.fromLTRB(
+          20, MediaQuery.paddingOf(context).top + 12, 20, 28),
+      margin: const EdgeInsets.only(bottom: 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.asset('assets/logo/logo.png', width: 48, height: 48),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFeatureItem(IconData icon, String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: Colors.green, size: 20),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 15,
-                color: Colors.grey[800],
-              ),
+            child: Text(l.title,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800)),
+          ),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.gold,
+              backgroundColor: Colors.white12,
             ),
+            onPressed: () => context.read<LanguageCubit>().toggle(),
+            icon: const Icon(Icons.translate_rounded, size: 18),
+            label: Text(isEn ? 'عربي' : 'English'),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFloatingButtons(AppLocalizations localizations) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FloatingActionButton(
-                heroTag: "whatsapp_fab",
-                onPressed: () => _launchWhatsApp("%2B96555430177"),
-                backgroundColor: Colors.white,
-                tooltip: localizations.contactViaWhatsapp,
-                elevation: 4,
-                child: FaIcon(
-                  FontAwesomeIcons.whatsapp,
-                  color: Colors.green,
-                  size: 27,
-                ),
-              ),
-              const SizedBox(height: 12),
-              FloatingActionButton(
-                heroTag: "call_fab",
-                onPressed: () => launchUrl(Uri.parse("tel:+96555430177")),
-                backgroundColor: Colors.white,
-                tooltip: localizations.callUs,
-                elevation: 4,
-                child: Icon(
-                  Icons.phone,
-                  color: Colors.blue,
-                  size: 27,
-                ),
-              ),
-            ],
+        ]),
+        const SizedBox(height: 28),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppColors.gold.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(20),
           ),
-        ],
-      ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.access_time_filled_rounded,
+                size: 16, color: AppColors.gold),
+            const SizedBox(width: 6),
+            Text(l.available247,
+                style: const TextStyle(
+                    color: AppColors.gold, fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        Text(l.heroTitle,
+            style: const TextStyle(
+                color: Colors.white,
+                fontSize: 28,
+                height: 1.2,
+                fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        Text(l.heroSubtitle,
+            style: const TextStyle(color: Colors.white70, fontSize: 15, height: 1.4)),
+        const SizedBox(height: 24),
+        const CallButton(),
+        const SizedBox(height: 12),
+        WhatsAppButton(label: l.getQuote),
+        const SizedBox(height: 10),
+        Center(
+          child: Text(AppConfig.phoneDisplay,
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(color: Colors.white54, letterSpacing: 1)),
+        ),
+      ]),
     );
   }
 }
